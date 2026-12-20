@@ -20,8 +20,8 @@ permissions:
 jobs:
   publish:
     # Only commits pushed to main whose CI passed, or a commit you name by hand.
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
-    uses: nevulo-studios/infra/.github/workflows/build-image.yml@main
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository)
+    uses: nevulo-studios/workflows/.github/workflows/build-image.yml@a57b7c56f4db48bd15ba025ddae55e9baeff0851 # workflows main, pinned
     with:
       image: portfolio
       sha: ${{ inputs.sha || github.event.workflow_run.head_sha }}
@@ -39,7 +39,7 @@ jobs:
       packages: read
       actions: read
       id-token: write
-    uses: nevulo-studios/infra/.github/workflows/deploy-gg.yml@main
+    uses: nevulo-studios/workflows/.github/workflows/deploy-gg.yml@a57b7c56f4db48bd15ba025ddae55e9baeff0851 # workflows main, pinned
     with:
       service: portfolio
       image: portfolio
@@ -48,4 +48,9 @@ jobs:
       version: ${{ github.event.workflow_run.head_sha }}
     secrets:
       GG_DEPLOY_KEY: ${{ secrets.GG_DEPLOY_KEY }}
+      GG_HOST: ${{ secrets.GG_HOST }}
+      GG_USER: ${{ secrets.GG_USER }}
+      GG_HOST_KEY: ${{ secrets.GG_HOST_KEY }}
+      TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+      TS_AUDIENCE: ${{ secrets.TS_AUDIENCE }}
       DISCORD_DEPLOY_WEBHOOK: ${{ secrets.DISCORD_DEPLOY_WEBHOOK }}
