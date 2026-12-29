@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import type { ComponentProps } from "react";
 import rehypeSlug from "rehype-slug";
 import rehypeStringify from "rehype-stringify";
@@ -187,6 +187,8 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
   if (!post || post.status !== "published") {
     notFound();
   }
+  // Essays are read as books, on their own route
+  if (post.contentType === "essay") permanentRedirect(`/essays/${slug}`);
 
   // Title animation: hardcoded to avoid calling the flag system which uses
   // Clerk's auth() internally, forcing dynamic rendering and breaking ISR.

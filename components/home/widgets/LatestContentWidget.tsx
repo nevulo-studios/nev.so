@@ -1,19 +1,21 @@
 import { useQuery as useRQ } from "@tanstack/react-query";
-import { Clock, FileText, Film, Newspaper, Sparkles } from "lucide-react";
+import { BookOpen, Clock, FileText, Film, Newspaper, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import styled from "styled-components";
 import { VIDEO_PRIORITY } from "@/constants/features";
+import { postPath } from "@/lib/post-path";
 import { getPostsForBentoAction } from "@/src/db/actions/queries";
 import { LOUNGE_COLORS } from "../../../constants/theme";
 import { WidgetContainer } from "./WidgetContainer";
 
-type ContentFilter = "all" | "article" | "video" | "news";
+type ContentFilter = "all" | "article" | "video" | "essay" | "news";
 
 const FILTERS: { key: ContentFilter; label: string; icon: React.ReactNode }[] = [
   { key: "all", label: "All", icon: <Sparkles size={12} /> },
   { key: "article", label: "Articles", icon: <FileText size={12} /> },
   { key: "video", label: "Videos", icon: <Film size={12} /> },
+  { key: "essay", label: "Essays", icon: <BookOpen size={12} /> },
   { key: "news", label: "News", icon: <Newspaper size={12} /> },
 ];
 
@@ -93,7 +95,7 @@ export function LatestContentWidget({ compact, posts: externalPosts }: LatestCon
           const isYouTube = post.contentType === "video" && post.youtubeId;
           const href = isYouTube
             ? `https://www.youtube.com/watch?v=${post.youtubeId}`
-            : `/learn/${post.slug}`;
+            : postPath(post);
           return (
             <ContentItem
               key={post.id}
@@ -105,15 +107,10 @@ export function LatestContentWidget({ compact, posts: externalPosts }: LatestCon
                   <ContentBgImage style={{ backgroundImage: `url(${thumb})` }} />
                 </ContentBg>
               )}
-              <ContentInner>
+              {/* over a picture the scrim is dark in both themes; otherwise it sits on the card */}
+              <ContentInner data-theme={thumb ? "dark" : undefined}>
                 <ContentMeta>
-                  <TypeBadge $type={post.contentType}>
-                    {post.contentType === "article"
-                      ? "Article"
-                      : post.contentType === "video"
-                        ? "Video"
-                        : "News"}
-                  </TypeBadge>
+                  <TypeBadge $type={post.contentType}>{post.contentType}</TypeBadge>
                   {post.publishedAt && (
                     <ContentDate>
                       {new Date(post.publishedAt).toLocaleDateString("en-GB", {
@@ -259,26 +256,30 @@ const TypeBadge = styled.span<{ $type?: string }>`
         ? "rgba(193,77,120,0.3)"
         : "rgba(193,160,77,0.3)"};
   color: ${(p) =>
-    p.$type === "article" ? "#a5a3f5" : p.$type === "video" ? "#f5a3bf" : "#f5dba3"};
+    p.$type === "article"
+      ? "var(--lilac)"
+      : p.$type === "video"
+        ? "var(--rose)"
+        : "color-mix(in oklab, #d9a441 60%, var(--ink))"};
 `;
 
 const ContentDate = styled.span`
   font-size: 12px;
-  color: rgba(255,255,255,0.4);
+  color: var(--ink-faint);
 `;
 
 const ContentTitle = styled.h4`
   margin: 0;
   font-size: 15px;
   font-weight: 600;
-  color: white;
+  color: var(--ink);
   line-height: 1.3;
 `;
 
 const ContentDesc = styled.p`
   margin: 3px 0 0;
   font-size: 13px;
-  color: rgba(255,255,255,0.5);
+  color: var(--ink-muted);
   line-height: 1.4;
   display: -webkit-box;
   -webkit-line-clamp: 2;

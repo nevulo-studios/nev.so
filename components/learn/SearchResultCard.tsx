@@ -2,9 +2,11 @@ import { faClock } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Link from "next/link";
 import styled, { css } from "styled-components";
+import { postPath } from "@/lib/post-path";
 import type { SearchResult } from "../../hooks/useBlogSearch";
 import { Label, Labels } from "../blog/labels";
 import { SkeletonImage } from "../blog/skeleton-image";
+import { BookStand } from "../essays/BookStand";
 import { formatMinutes } from "./card-media";
 import { usePostIntentPrefetch } from "./usePostIntentPrefetch";
 
@@ -23,10 +25,10 @@ interface SearchResultCardProps {
 /** A search hit: an image-led clickable object, so it uses the card recipe (spec §7.5) */
 export function SearchResultCard({ result, prioritizeImage }: SearchResultCardProps) {
   const difficulty = toDifficulty(result.difficulty);
-  const prefetchOnIntent = usePostIntentPrefetch()(`/learn/${result.slug}`);
+  const prefetchOnIntent = usePostIntentPrefetch()(postPath(result));
 
   return (
-    <CardLink href={`/learn/${result.slug}`} prefetch={false} {...prefetchOnIntent}>
+    <CardLink href={postPath(result)} prefetch={false} {...prefetchOnIntent}>
       <Card>
         <Content>
           <CardTitle>{result.title}</CardTitle>
@@ -48,7 +50,16 @@ export function SearchResultCard({ result, prioritizeImage }: SearchResultCardPr
             {difficulty && <DifficultyPill $level={difficulty}>{difficulty}</DifficultyPill>}
           </MetaRow>
         </Content>
-        {result.coverImage && (
+        {result.contentType === "essay" ? (
+          <ImageWrapper>
+            <BookStand
+              title={result.title}
+              coverImage={result.coverImage}
+              essay={result.essay}
+              author={result.authorName}
+            />
+          </ImageWrapper>
+        ) : result.coverImage ? (
           <ImageWrapper>
             <SkeletonImage
               alt={result.title}
@@ -58,7 +69,7 @@ export function SearchResultCard({ result, prioritizeImage }: SearchResultCardPr
               priority={prioritizeImage}
             />
           </ImageWrapper>
-        )}
+        ) : null}
       </Card>
     </CardLink>
   );

@@ -2,10 +2,12 @@ import { faPlay } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Link from "next/link";
 import styled from "styled-components";
+import { postPath } from "@/lib/post-path";
 import { BadgeType } from "../../constants/badges";
 import { SupporterBadge } from "../badges/supporter-badge";
 import { Label } from "../blog/labels";
 import { SkeletonImage } from "../blog/skeleton-image";
+import { BookStand } from "../essays/BookStand";
 import type { BentoCardProps } from "../learn/BentoCard";
 import { PlayDisc, ReadTime, VideoDuration, VideoThumb } from "../learn/card-media";
 
@@ -34,7 +36,6 @@ export function HomeFeed({ posts }: HomeFeedProps) {
 
 function HomeFeedCard({ post }: { post: BentoCardProps }) {
   const {
-    slug,
     title,
     description,
     coverImage,
@@ -48,7 +49,7 @@ function HomeFeedCard({ post }: { post: BentoCardProps }) {
   const isTierLocked = visibility === "tier1" || visibility === "tier2";
 
   return (
-    <CardLink href={`/learn/${slug}`} prefetch={false}>
+    <CardLink href={postPath(post)} prefetch={false}>
       <Card>
         {isTierLocked && (
           <TierBadgeWrapper>
@@ -68,6 +69,13 @@ function HomeFeedCard({ post }: { post: BentoCardProps }) {
               </PlayDisc>
               <VideoDuration mins={readTimeMins} />
             </>
+          ) : contentType === "essay" ? (
+            <BookStand
+              title={title}
+              coverImage={coverImage}
+              essay={post.essay}
+              author={post.author?.displayName}
+            />
           ) : (
             <>
               {coverImage && (
@@ -81,6 +89,7 @@ function HomeFeedCard({ post }: { post: BentoCardProps }) {
           <CardTitle>{title}</CardTitle>
           <CardDesc>{description}</CardDesc>
           <CardMeta>
+            {contentType === "essay" && <Label>essay</Label>}
             {labels[0] && <Label>{labels[0].replace(/-/g, " ")}</Label>}
             {!isVideo && <ReadTime mins={readTimeMins} />}
           </CardMeta>

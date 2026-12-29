@@ -10,6 +10,17 @@ import { db } from "@/src/db";
 import { requireCreatorApi } from "@/src/db/api-auth";
 import { blogComments, blogPosts, blogReactions, blogViews, users } from "@/src/db/schema";
 
+/** An essay's text lives in its pages, and publishing one queues its narration; both happen in nevadmin */
+const ESSAY_ELSEWHERE = "Essays are written and published in nevadmin";
+
+async function isEssay(id: number) {
+  const post = await db.query.blogPosts.findFirst({
+    where: eq(blogPosts.id, id),
+    columns: { contentType: true },
+  });
+  return post?.contentType === "essay";
+}
+
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
@@ -51,6 +62,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
 
       case "updatePost": {
+        if (await isEssay(params.id)) return res.status(409).json({ error: ESSAY_ELSEWHERE });
         await db
           .update(blogPosts)
           .set({ ...params.data, updatedAt: new Date() })
@@ -85,6 +97,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
 
       case "publishPost": {
+        if (await isEssay(params.id)) return res.status(409).json({ error: ESSAY_ELSEWHERE });
         await db
           .update(blogPosts)
           .set({

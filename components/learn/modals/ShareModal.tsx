@@ -10,13 +10,21 @@ interface ShareModalProps {
   postId: number;
   postSlug: string;
   postTitle: string;
+  /** Where the post lives; essays have their own route */
+  basePath?: "/learn" | "/essays";
 }
 
-export function ShareModal({ isOpen, onClose, postSlug, postTitle }: ShareModalProps) {
+export function ShareModal({
+  isOpen,
+  onClose,
+  postSlug,
+  postTitle,
+  basePath = "/learn",
+}: ShareModalProps) {
   const [mounted, setMounted] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const postUrl = `https://nev.so/learn/${postSlug}`;
+  const postUrl = `https://nev.so${basePath}/${postSlug}`;
   const canNativeShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
 
   useEffect(() => {

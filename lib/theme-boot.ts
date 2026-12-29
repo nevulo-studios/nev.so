@@ -71,6 +71,10 @@ export const GOOGLE_FONTS_URL =
 export const ARTICLE_FONTS_URL =
   "https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;800;900&family=Stack+Sans+Text:wght@200..700&display=swap";
 
+/** Literata, the book face. Loaded only on /essays/[slug]. */
+export const ESSAY_FONTS_URL =
+  "https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400..600;1,7..72,400..600&display=swap";
+
 /**
  * Rendered inside <noscript> in both documents: if JS never runs, every
  * reveal / ripple target is forced to its final state.

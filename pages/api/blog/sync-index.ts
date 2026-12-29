@@ -30,6 +30,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             displayName: true,
           },
         },
+        essay: { columns: { subtitle: true, coverColor: true, coverStyle: true } },
       },
     });
     console.log("[sync] Fetched posts:", posts?.length || 0);
@@ -62,6 +63,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           publishedAt: post.publishedAt ? post.publishedAt.getTime() : post.createdAt.getTime(),
           authorName: post.author?.displayName || "",
           visibility: post.visibility,
+          ...(post.essay && {
+            subtitle: post.essay.subtitle ?? "",
+            coverColor: post.essay.coverColor,
+            coverStyle: post.essay.coverStyle,
+          }),
         },
       }));
 

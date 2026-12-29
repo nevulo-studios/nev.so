@@ -104,6 +104,12 @@ scripts/        seed, brand kit and deploy scripts
 proxy.ts        request proxy (Next 16's middleware): AuthKit session refresh and route gating
 ```
 
+## Essays
+
+Essays are read as books at `/essays/<slug>`: a cover, real pages, a PDF and an audiobook. An essay is a normal post plus a row in the `essays` table that holds its pages and cover.
+
+Publishing one queues its narration. nev.so sends the text to ElevenLabs a chapter at a time, stores the recordings in S3, and remembers when each sentence starts so the pages can turn by themselves. Edits only re-record the parts that changed. Without `ELEVENLABS_API_KEY`, essays work the same and the listen button stays hidden.
+
 ## The Nevulo ecosystem
 
 nev.so is the public face of a few projects that share data and talk to each other.
@@ -114,7 +120,7 @@ nev.so is the public face of a few projects that share data and talk to each oth
 
 nevadmin is a SvelteKit admin panel that edits nev.so's content directly. It connects to the **same Postgres database and S3 bucket**, so there's no sync step and no API in between. Write a post, upload a cover, publish, and it's live on nev.so. It handles the heavier editing (every column of every content type, uploads, previews) plus supporter management and dashboards for the Nevi bot.
 
-You don't need it to run nev.so. The built-in `/admin` and `/editor` pages cover day-to-day content, and since nevadmin only needs the database, anything that writes to the schema in [`src/db/schema.ts`](src/db/schema.ts) works as a CMS.
+You don't need it to run nev.so. The built-in `/admin` and `/editor` pages cover day-to-day content, and since nevadmin only needs the database, anything that writes to the schema in [`src/db/schema.ts`](src/db/schema.ts) works as a CMS. Essays are the exception: nevadmin's editor is what splits them into pages.
 
 ### Netvulo, the network
 
@@ -157,6 +163,7 @@ Scheduled jobs are plain HTTP calls with `Authorization: Bearer $CRON_SECRET`.
 
 - `GET /api/cron/sync-views` runs daily and rolls view counts up onto posts.
 - `GET /api/cron/expire-entitlements` runs hourly and ends lapsed supporter overrides.
+- `GET /api/essays/narrate` runs every ten minutes and records any essay still waiting for its narration.
 
 ## Security
 

@@ -1,11 +1,12 @@
 import { useQuery as useRQ } from "@tanstack/react-query";
 import { AnimatePresence, m } from "framer-motion";
-import { Clock, FileText, Newspaper, Video, X } from "lucide-react";
+import { BookOpen, Clock, FileText, Newspaper, PenLine, Video, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect } from "react";
 import { createPortal } from "react-dom";
 import styled from "styled-components";
 import { LOUNGE_COLORS } from "@/constants/theme";
+import { postPath } from "@/lib/post-path";
 import type { getUserContributions as getUserContributionsAction } from "@/src/db/actions/profile";
 import { getUserContributions } from "@/src/db/client/profile";
 import { formatMinutes } from "../learn/card-media";
@@ -23,6 +24,8 @@ const contentTypeIcons = {
   article: FileText,
   video: Video,
   news: Newspaper,
+  opinion: PenLine,
+  essay: BookOpen,
 };
 
 export function ContributionsModal({ isOpen, onClose, userId, userName }: ContributionsModalProps) {
@@ -94,11 +97,7 @@ export function ContributionsModal({ isOpen, onClose, userId, userName }: Contri
                       FileText;
 
                     return (
-                      <ContributionCard
-                        key={post.id}
-                        href={`/learn/${post.slug}`}
-                        onClick={onClose}
-                      >
+                      <ContributionCard key={post.id} href={postPath(post)} onClick={onClose}>
                         {post.coverImage && <CoverImage src={post.coverImage} alt={post.title} />}
                         <CardContent $hasCover={!!post.coverImage}>
                           <ContentType>

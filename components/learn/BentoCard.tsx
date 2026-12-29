@@ -5,15 +5,17 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Link from "next/link";
 import { useState } from "react";
 import styled, { css } from "styled-components";
+import { postPath } from "@/lib/post-path";
 import { BadgeType } from "../../constants/badges";
 import { SupporterBadge } from "../badges/supporter-badge";
 import { SkeletonImage } from "../blog/skeleton-image";
+import { BookStand, type EssayBinding } from "../essays/BookStand";
 import { PlayDisc, ReadTime, VideoDuration, VideoThumb } from "./card-media";
 import { usePostIntentPrefetch } from "./usePostIntentPrefetch";
 
 // Types
 type BentoSize = "small" | "medium" | "large" | "banner" | "featured";
-type ContentType = "article" | "video" | "news" | "opinion";
+type ContentType = "article" | "video" | "news" | "opinion" | "essay";
 type Difficulty = "beginner" | "intermediate" | "advanced";
 
 type Visibility = "public" | "members" | "tier1" | "tier2";
@@ -33,6 +35,8 @@ export interface BentoCardProps {
   viewCount: number;
   publishedAt?: Date | string | null;
   visibility?: Visibility;
+  /** How an essay is bound; only essays have one */
+  essay?: EssayBinding | null;
   author?: {
     displayName: string;
     avatarUrl?: string;
@@ -49,7 +53,6 @@ export interface BentoCardProps {
 export function BentoCard(props: BentoCardProps) {
   const {
     bentoSize,
-    slug,
     title,
     description,
     coverImage,
@@ -62,7 +65,8 @@ export function BentoCard(props: BentoCardProps) {
     visibility,
   } = props;
   const [isPlaying, setIsPlaying] = useState(false);
-  const prefetchOnIntent = usePostIntentPrefetch()(`/learn/${slug}`);
+  const href = postPath(props);
+  const prefetchOnIntent = usePostIntentPrefetch()(href);
   const isTierLocked = visibility === "tier1" || visibility === "tier2";
 
   const isVideo = contentType === "video";
@@ -128,7 +132,7 @@ export function BentoCard(props: BentoCardProps) {
     const newsDate = publishedAt ? new Date(publishedAt) : null;
     const isFeatured = bentoSize === "featured";
     return (
-      <NewsWrapper href={`/learn/${slug}`} prefetch={false} {...prefetchOnIntent} $size={bentoSize}>
+      <NewsWrapper href={href} prefetch={false} {...prefetchOnIntent} $size={bentoSize}>
         <NewsCard $featured={isFeatured}>
           {isTierLocked && <TierBadge tier={visibility as "tier1" | "tier2"} small />}
           {thumbnail && (
@@ -158,12 +162,7 @@ export function BentoCard(props: BentoCardProps) {
   if (contentType === "opinion") {
     const opinionDate = publishedAt ? new Date(publishedAt) : null;
     return (
-      <OpinionWrapper
-        href={`/learn/${slug}`}
-        prefetch={false}
-        {...prefetchOnIntent}
-        $size={bentoSize}
-      >
+      <OpinionWrapper href={href} prefetch={false} {...prefetchOnIntent} $size={bentoSize}>
         <OpinionCard>
           {isTierLocked && <TierBadge tier={visibility as "tier1" | "tier2"} small />}
           <OpinionBadge>opinion</OpinionBadge>
@@ -183,11 +182,39 @@ export function BentoCard(props: BentoCardProps) {
     );
   }
 
+  // Essays are books, so the card is the book and what it's about
+  if (contentType === "essay") {
+    const isTall = bentoSize === "featured" || bentoSize === "large";
+    return (
+      <EssayWrapper href={href} prefetch={false} {...prefetchOnIntent} $size={bentoSize}>
+        <EssayCard $size={bentoSize}>
+          {isTierLocked && <TierBadge tier={visibility as "tier1" | "tier2"} small />}
+          <EssayBook>
+            <BookStand
+              title={title}
+              coverImage={coverImage}
+              essay={props.essay}
+              author={props.author?.displayName}
+            />
+          </EssayBook>
+          <EssayText $roomy={bentoSize === "featured"}>
+            <OpinionBadge>essay</OpinionBadge>
+            <EssayTitle $size={bentoSize}>{title}</EssayTitle>
+            <CardDesc $small={bentoSize !== "featured"} $clamp={isTall ? 4 : 2}>
+              {description}
+            </CardDesc>
+            <EssayMeta $roomy={bentoSize === "featured"}>{readTime}</EssayMeta>
+          </EssayText>
+        </EssayCard>
+      </EssayWrapper>
+    );
+  }
+
   // Render based on size
   if (bentoSize === "featured") {
     return (
       <FeaturedWrapper
-        href={`/learn/${slug}`}
+        href={href}
         prefetch={false}
         {...prefetchOnIntent}
         onClick={handleVideoClick}
@@ -230,12 +257,7 @@ export function BentoCard(props: BentoCardProps) {
 
   if (bentoSize === "large") {
     return (
-      <LargeWrapper
-        href={`/learn/${slug}`}
-        prefetch={false}
-        {...prefetchOnIntent}
-        onClick={handleVideoClick}
-      >
+      <LargeWrapper href={href} prefetch={false} {...prefetchOnIntent} onClick={handleVideoClick}>
         <LargeCard>
           {isTierLocked && <TierBadge tier={visibility as "tier1" | "tier2"} />}
           {isPlaying && youtubeId ? (
@@ -270,12 +292,7 @@ export function BentoCard(props: BentoCardProps) {
 
   if (bentoSize === "banner") {
     return (
-      <BannerWrapper
-        href={`/learn/${slug}`}
-        prefetch={false}
-        {...prefetchOnIntent}
-        onClick={handleVideoClick}
-      >
+      <BannerWrapper href={href} prefetch={false} {...prefetchOnIntent} onClick={handleVideoClick}>
         <BannerCard>
           {isTierLocked && <TierBadge tier={visibility as "tier1" | "tier2"} />}
           {isPlaying && youtubeId ? (
@@ -310,12 +327,7 @@ export function BentoCard(props: BentoCardProps) {
 
   if (bentoSize === "small") {
     return (
-      <SmallWrapper
-        href={`/learn/${slug}`}
-        prefetch={false}
-        {...prefetchOnIntent}
-        onClick={handleVideoClick}
-      >
+      <SmallWrapper href={href} prefetch={false} {...prefetchOnIntent} onClick={handleVideoClick}>
         <SmallCard $isPlaying={isPlaying}>
           {isTierLocked && <TierBadge tier={visibility as "tier1" | "tier2"} small />}
           {isPlaying && youtubeId ? (
@@ -348,12 +360,7 @@ export function BentoCard(props: BentoCardProps) {
 
   // Default: Medium card
   return (
-    <MediumWrapper
-      href={`/learn/${slug}`}
-      prefetch={false}
-      {...prefetchOnIntent}
-      onClick={handleVideoClick}
-    >
+    <MediumWrapper href={href} prefetch={false} {...prefetchOnIntent} onClick={handleVideoClick}>
       <MediumCard>
         {isTierLocked && <TierBadge tier={visibility as "tier1" | "tier2"} />}
         {isPlaying && youtubeId ? (
@@ -1168,6 +1175,96 @@ const OpinionCardDate = styled.span`
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--ink-faint);
+`;
+
+// ========== ESSAY CARD ==========
+const EssayWrapper = styled(Link)<{ $size: BentoSize }>`
+  ${cardLink}
+  grid-column: span ${(p) => (p.$size === "featured" || p.$size === "banner" ? 4 : 2)};
+  grid-row: span ${(p) => (p.$size === "featured" || p.$size === "large" ? 2 : 1)};
+
+  @media (max-width: 1200px) {
+    grid-column: span 2;
+  }
+
+  @media (max-width: 600px) {
+    grid-column: span 1;
+    grid-row: span 1;
+  }
+`;
+
+const EssayBook = styled.div`
+  position: relative;
+  flex-shrink: 0;
+`;
+
+/** Book on the left, except the tall card, where it stands on top */
+const EssayCard = styled(CardBase)<{ $size: BentoSize }>`
+  display: flex;
+  flex-direction: ${(p) => (p.$size === "large" ? "column" : "row")};
+
+  ${EssayBook} {
+    ${(p) =>
+      p.$size === "large" ? "height: 58%;" : `width: ${p.$size === "featured" ? 42 : 36}%;`}
+  }
+
+  @media (max-width: 600px) {
+    flex-direction: row;
+    min-height: 200px;
+
+    ${EssayBook} {
+      width: 38%;
+      height: auto;
+    }
+  }
+`;
+
+const EssayText = styled.div<{ $roomy: boolean }>`
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: 18px 20px 16px;
+
+  ${(p) =>
+    p.$roomy &&
+    css`
+      justify-content: center;
+      padding: 32px 36px;
+    `}
+
+  @media (max-width: 600px) {
+    justify-content: flex-start;
+    padding: 18px 18px 16px;
+  }
+`;
+
+const EssayTitle = styled.h3<{ $size: BentoSize }>`
+  margin: 0 0 3px;
+  font-family: var(--font-serif-display);
+  font-variation-settings: "SOFT" 50;
+  font-size: ${(p) => (p.$size === "featured" ? "34px" : p.$size === "large" ? "26px" : "21px")};
+  font-weight: 560;
+  letter-spacing: -0.015em;
+  line-height: 1.12;
+  color: var(--ink);
+  text-wrap: balance;
+  ${clampLines(3)}
+  /* the clamp clips at the line box, which is tighter than the descenders */
+  padding-bottom: 0.14em;
+
+  @media (max-width: 600px) {
+    font-size: 21px;
+  }
+`;
+
+const EssayMeta = styled.div<{ $roomy: boolean }>`
+  margin-top: ${(p) => (p.$roomy ? "4px" : "auto")};
+  padding-top: 10px;
+
+  @media (max-width: 600px) {
+    margin-top: auto;
+  }
 `;
 
 export default BentoCard;

@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import type { NextRequest } from "next/server";
 import { SKULL } from "@/components/brand/skull-data";
+import { clothFor } from "@/lib/essays/cover";
 
 export const config = {
   runtime: "edge",
@@ -53,6 +54,127 @@ function SkullSvg({ size }: { size: number }) {
   );
 }
 
+const BOOK = { width: 340, height: 525 };
+
+// An essay's preview is its own front cover (components/essays/EssayCover.tsx)
+function EssayTemplate(props: {
+  title: string;
+  subtitle: string | null;
+  author: string;
+  blurb: string | null;
+  color: string | null;
+}) {
+  const { title, subtitle, author, blurb } = props;
+  const { cloth, thread, ribbon } = clothFor(props.color);
+  const size = title.length > 70 ? 23 : title.length > 45 ? 27 : title.length > 24 ? 32 : 39;
+  return (
+    <div
+      style={{
+        height: "100%",
+        width: "100%",
+        display: "flex",
+        alignItems: "center",
+        padding: "0 80px 0 100px",
+        backgroundColor: OG_BACKGROUND,
+        backgroundImage: `radial-gradient(55% 90% at 24% 50%, ${cloth} 0%, transparent 100%)`,
+      }}
+    >
+      {/* the pages, then the board on top of them */}
+      <div
+        style={{
+          display: "flex",
+          flexShrink: 0,
+          width: `${BOOK.width + 7}px`,
+          height: `${BOOK.height + 4}px`,
+          borderRadius: "4px 7px 7px 4px",
+          backgroundColor: "#e6dac6",
+          boxShadow: "0 30px 60px rgba(0, 0, 0, 0.45)",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "space-between",
+            width: `${BOOK.width}px`,
+            height: `${BOOK.height}px`,
+            padding: "78px 0 36px 32px",
+            borderRadius: "4px 7px 7px 4px",
+            backgroundColor: cloth,
+            backgroundImage: `linear-gradient(90deg, ${thread} 0%, ${cloth} 5%, rgba(0, 0, 0, 0.32) 8%, ${thread} 9.5%, ${cloth} 12%)`,
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              width: "244px",
+              padding: "24px 20px 20px",
+              backgroundColor: "#fbf5ea",
+              borderTop: `4px solid ${ribbon}`,
+              color: "#2a1630",
+              boxShadow: "0 2px 5px rgba(0, 0, 0, 0.25)",
+            }}
+          >
+            <span
+              style={{
+                fontFamily: "Fraunces",
+                fontSize: `${size}px`,
+                lineHeight: 1.06,
+                letterSpacing: "-0.02em",
+              }}
+            >
+              {title}
+            </span>
+            {subtitle && (
+              <span
+                style={{
+                  marginTop: "11px",
+                  fontFamily: "Literata",
+                  fontSize: "16px",
+                  lineHeight: 1.3,
+                  color: "#5a4a5e",
+                }}
+              >
+                {subtitle}
+              </span>
+            )}
+            <span style={{ marginTop: "30px", fontFamily: "Inter", fontSize: "14px" }}>
+              {author}
+            </span>
+          </div>
+          <SkullSvg size={34} />
+        </div>
+      </div>
+
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          flex: 1,
+          marginLeft: "84px",
+          color: "#f6e9f0",
+        }}
+      >
+        <Branding skullSize={52} fontSize={28} />
+        {blurb && (
+          <p
+            style={{
+              margin: "36px 0 0",
+              fontFamily: "Literata",
+              fontSize: "34px",
+              lineHeight: 1.4,
+            }}
+          >
+            {blurb}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 // Branding row (skull + "nevulo" text)
 function Branding({ skullSize, fontSize }: { skullSize: number; fontSize: number }) {
   return (
@@ -87,6 +209,31 @@ export default async function handler(req: NextRequest) {
       { name: "Sixtyfour", data: sixtyfourFont, style: "normal" as const, weight: 400 as const },
       { name: "Inter", data: interFont, style: "normal" as const, weight: 700 as const },
     ];
+
+    if (type === "essay" && title) {
+      const [fraunces, literata] = await Promise.all([
+        loadGoogleFont("family=Fraunces:wght@600"),
+        loadGoogleFont("family=Literata:wght@400"),
+      ]);
+      return new ImageResponse(
+        <EssayTemplate
+          title={title}
+          subtitle={subtitle}
+          author={searchParams.get("author") || "Nevulo"}
+          blurb={searchParams.get("blurb")}
+          color={searchParams.get("color")}
+        />,
+        {
+          width: 1200,
+          height: 630,
+          fonts: [
+            ...fonts,
+            { name: "Fraunces", data: fraunces, style: "normal", weight: 600 },
+            { name: "Literata", data: literata, style: "normal", weight: 400 },
+          ],
+        },
+      );
+    }
 
     // Article template: faded background image with branded overlay
     if (type === "article" && image) {
