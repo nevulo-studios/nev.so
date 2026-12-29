@@ -71,6 +71,8 @@ function toBentoCard(post: ServerPost): BentoCardProps {
     viewCount: post.viewCount ?? 0,
     publishedAt: post.publishedAt ? new Date(post.publishedAt) : undefined,
     visibility: (post.visibility ?? "public") as BentoCardProps["visibility"],
+    essay: post.essay,
+    author: post.author?.displayName ? { displayName: post.author.displayName } : undefined,
   };
 }
 

@@ -1,6 +1,7 @@
 import { useQuery as useRQ } from "@tanstack/react-query";
 import { useRouter } from "next/router";
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { EssayBinding } from "@/components/essays/BookStand";
 import { getAllLabels } from "@/src/db/actions/blog";
 import { useDebounce } from "./useDebounce";
 
@@ -15,6 +16,8 @@ export interface SearchResult {
   readTimeMins: number;
   publishedAt: number;
   authorName: string;
+  /** How an essay is bound; only essays have one */
+  essay?: EssayBinding;
   score: number;
 }
 

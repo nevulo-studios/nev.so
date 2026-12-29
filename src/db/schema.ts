@@ -12,6 +12,7 @@ import {
   uniqueIndex,
   varchar,
 } from "drizzle-orm/pg-core";
+import type { EssayPage, Narration } from "@/lib/essays/types";
 import type { DiscordRole } from "../../types/supporter";
 
 /** A link on a member's public profile (Linktree-style) */
@@ -36,8 +37,10 @@ export const users = pgTable(
     workosId: varchar("workos_id", { length: 255 }).unique(),
     email: varchar("email", { length: 254 }),
     stripeCustomerId: varchar("stripe_customer_id", { length: 255 }).unique(),
-    discordId: varchar("discord_id", { length: 255 }),
-    fluxerId: varchar("fluxer_id", { length: 255 }),
+    // Linked chat accounts. Only written by src/lib/connections, from an id the
+    // provider confirmed; each belongs to one member at a time.
+    discordId: varchar("discord_id", { length: 255 }).unique(),
+    fluxerId: varchar("fluxer_id", { length: 255 }).unique(),
     username: varchar("username", { length: 255 }).unique(),
     displayName: varchar("display_name", { length: 255 }).notNull(),
     avatarUrl: text("avatar_url"),
@@ -106,8 +109,6 @@ export const users = pgTable(
   },
   (table) => [
     uniqueIndex("users_clerk_id_idx").on(table.clerkId),
-    index("users_discord_id_idx").on(table.discordId),
-    index("users_fluxer_id_idx").on(table.fluxerId),
     index("users_username_idx").on(table.username),
     index("users_status_idx").on(table.status),
     index("users_roblox_user_id_idx").on(table.robloxUserId),
@@ -152,7 +153,7 @@ export const blogPosts = pgTable(
     title: varchar("title", { length: 500 }).notNull(),
     description: text("description").notNull(),
     body: text("body"), // MDX content — stored inline (no separate content table)
-    contentType: varchar("content_type", { length: 20 }).notNull(), // article, video, news
+    contentType: varchar("content_type", { length: 20 }).notNull(), // article, video, news, opinion, essay
 
     // Media
     coverImage: text("cover_image"),
@@ -212,6 +213,44 @@ export const blogPosts = pgTable(
     index("blog_posts_bento_order_idx").on(table.bentoOrder),
     index("blog_posts_discord_thread_idx").on(table.discordThreadId),
   ],
+);
+
+/**
+ * The book half of an essay: a blog_posts row with content_type "essay" owns
+ * the title, slug, tier and dates, this row owns the cover, the pages and what
+ * is made from them. Written from nevadmin; blog_posts.body always holds the
+ * pages joined back into one manuscript.
+ */
+export const essays = pgTable(
+  "essays",
+  {
+    postId: integer("post_id")
+      .primaryKey()
+      .references(() => blogPosts.id, { onDelete: "cascade" }),
+
+    // Cover and title page
+    subtitle: varchar("subtitle", { length: 300 }),
+    dedication: text("dedication"),
+    coverColor: varchar("cover_color", { length: 20 }).notNull().default("plum"), // see lib/essays/cover.ts
+    coverStyle: varchar("cover_style", { length: 10 }).notNull().default("cloth"), // cloth, art
+
+    pages: jsonb("pages").$type<EssayPage[]>().notNull().default([]),
+
+    // Narration job. nevadmin queues it; lib/essays/narrate.ts claims and runs it.
+    narrationStatus: varchar("narration_status", { length: 20 }).notNull().default("none"), // none, queued, recording, ready, failed, held
+    narrationError: text("narration_error"),
+    narrationAttempts: integer("narration_attempts").notNull().default(0),
+    narrationRunAfter: timestamp("narration_run_after"),
+    narrationHeartbeatAt: timestamp("narration_heartbeat_at"),
+    narration: jsonb("narration").$type<Narration>(),
+
+    // Last PDF made, and the hash of what it was made from
+    pdfUrl: text("pdf_url"),
+    pdfHash: varchar("pdf_hash", { length: 64 }),
+
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => [index("essays_narration_status_idx").on(table.narrationStatus)],
 );
 
 export const blogViews = pgTable(
@@ -1122,11 +1161,19 @@ export const usersRelations = relations(users, ({ many }) => ({
   userLootboxes: many(userLootboxes),
 }));
 
+export const essaysRelations = relations(essays, ({ one }) => ({
+  post: one(blogPosts, {
+    fields: [essays.postId],
+    references: [blogPosts.id],
+  }),
+}));
+
 export const blogPostsRelations = relations(blogPosts, ({ one, many }) => ({
   author: one(users, {
     fields: [blogPosts.authorId],
     references: [users.id],
   }),
+  essay: one(essays),
   views: many(blogViews),
   comments: many(blogComments),
   reactions: many(blogReactions),

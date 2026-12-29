@@ -1,7 +1,7 @@
 /**
  * Seeds a fresh database with enough demo content to click around nev.so
  * locally: a creator account, technologies and roles, a few projects, some
- * software, published posts and an inventory item.
+ * software, published posts, an essay and an inventory item.
  *
  *   bun run db:push   # create the tables from src/db/schema.ts
  *   bun run db:seed   # this script
@@ -15,7 +15,9 @@
  */
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
+import type { EssayPage } from "../lib/essays/types";
 import * as schema from "../src/db/schema";
+import demoEssay from "./seed-essay.json";
 
 const url = process.env.DATABASE_URL;
 if (!url) {
@@ -179,6 +181,35 @@ async function main() {
     )
     .onConflictDoNothing();
 
+  // An essay is a post plus its book; the pages were split by nevadmin's editor
+  const [essayPost] = await db
+    .insert(schema.blogPosts)
+    .values({
+      slug: "the-harbour-light",
+      title: "The harbour light",
+      description: "A seeded essay, so there is a book to open on a fresh clone.",
+      body: demoEssay.body,
+      contentType: "essay",
+      labels: ["meta"],
+      readTimeMins: 5,
+      bentoSize: "large",
+      authorId: creator.id,
+      status: "published",
+      bentoOrder: posts.length,
+      publishedAt: now,
+    })
+    .onConflictDoNothing()
+    .returning({ id: schema.blogPosts.id });
+  if (essayPost) {
+    await db.insert(schema.essays).values({
+      postId: essayPost.id,
+      subtitle: "On counting, sanding and being late",
+      dedication: "For whoever is still awake",
+      coverColor: "plum",
+      pages: demoEssay.pages as EssayPage[],
+    });
+  }
+
   await db
     .insert(schema.inventoryItems)
     .values({
@@ -192,7 +223,7 @@ async function main() {
 
   console.log(
     `  ${technologies.length} technologies, ${roles.length} roles, ${projects.length} projects, ` +
-      `${software.length} software, ${posts.length} posts, 1 inventory item`,
+      `${software.length} software, ${posts.length} posts, 1 essay, 1 inventory item`,
   );
   console.log("Done. Run `bun dev` and open http://localhost:3000");
 }

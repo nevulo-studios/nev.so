@@ -519,6 +519,7 @@ export async function getPostsBySlugs(slugs: string[]) {
           isCreator: true,
         },
       },
+      essay: { columns: { subtitle: true, coverColor: true, coverStyle: true } },
     },
   });
 }

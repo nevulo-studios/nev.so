@@ -41,6 +41,7 @@ import {
   ArrowDown,
   ArrowUp,
   BarChart3,
+  BookOpen,
   Calendar,
   Edit2,
   Eye,
@@ -76,6 +77,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { nevadminEssayUrl } from "@/constants/nevadmin";
+import { postPath } from "@/lib/post-path";
 import { BlogView } from "../../../components/layout/blog";
 import type { AdminBentoCardProps } from "../../../components/learn/DraggableBentoGrid";
 import { SimpleNavbar } from "../../../components/navbar/simple";
@@ -731,6 +734,8 @@ function PostsAnalyticsTab({
                       <Newspaper size={14} />
                     ) : post.contentType === "opinion" ? (
                       <PenLine size={14} />
+                    ) : post.contentType === "essay" ? (
+                      <BookOpen size={14} />
                     ) : (
                       <FileText size={14} />
                     )}
@@ -866,7 +871,7 @@ function PostsTab() {
           {filteredPosts.map((post) => (
             <AdminPostCard key={post.id}>
               <AdminPostCardInner
-                href={`/learn/${post.slug}`}
+                href={postPath(post)}
                 target="_blank"
                 onClick={(e) => e.preventDefault()}
               >
@@ -893,6 +898,8 @@ function PostsTab() {
                       <Newspaper size={24} />
                     ) : post.contentType === "opinion" ? (
                       <PenLine size={24} />
+                    ) : post.contentType === "essay" ? (
+                      <BookOpen size={24} />
                     ) : (
                       <FileText size={24} />
                     )}
@@ -941,14 +948,18 @@ function PostsTab() {
                 <ActionBtns>
                   <ActionBtn
                     onClick={() => {
+                      if (post.contentType === "essay") {
+                        window.open(nevadminEssayUrl(post.id), "_blank", "noopener");
+                        return;
+                      }
                       const p = posts?.find((pp: BlogPost) => pp.id === post.id);
                       if (p) setEditingPost(p);
                     }}
-                    title="Edit"
+                    title={post.contentType === "essay" ? "Edit in nevadmin" : "Edit"}
                   >
                     <Edit2 size={14} />
                   </ActionBtn>
-                  {post.status === "draft" && (
+                  {post.status === "draft" && post.contentType !== "essay" && (
                     <ActionBtn
                       onClick={() => publishPostMut.mutate(post.id)}
                       title="Publish"

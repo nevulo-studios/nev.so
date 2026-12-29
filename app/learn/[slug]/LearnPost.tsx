@@ -270,6 +270,7 @@ interface SimilarArticle {
   readTimeMins?: number | null;
   viewCount: number | null;
   publishedAt?: Date | null;
+  essay?: BentoCardProps["essay"];
   author?: { displayName: string | null; avatarUrl?: string | null } | null;
 }
 
@@ -831,13 +832,14 @@ function PostBody({
                 slug={article.slug}
                 title={article.title}
                 description={article.description}
-                contentType={article.contentType as "article" | "video" | "news" | "opinion"}
+                contentType={article.contentType as BentoCardProps["contentType"]}
                 coverImage={article.coverImage ?? undefined}
                 labels={(article.labels ?? []) as string[]}
                 difficulty={(article.difficulty ?? undefined) as BentoCardProps["difficulty"]}
                 readTimeMins={article.readTimeMins ?? undefined}
                 bentoSize="medium"
                 viewCount={article.viewCount ?? 0}
+                essay={article.essay}
                 publishedAt={article.publishedAt}
                 author={
                   article.author

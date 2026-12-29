@@ -1,13 +1,14 @@
 import { and, desc, eq } from "drizzle-orm";
 import type { GetServerSidePropsContext } from "next";
 import { FEATURES } from "@/constants/features";
+import { postPath } from "@/lib/post-path";
 import { db } from "@/src/db";
 import { blogPosts } from "@/src/db/schema";
 
 const URL = "https://nev.so";
 
 function generateSiteMap(
-  posts: { slug: string; updatedAt: Date | null; publishedAt: Date | null }[],
+  posts: { slug: string; contentType: string; updatedAt: Date | null; publishedAt: Date | null }[],
 ) {
   return `<?xml version="1.0" encoding="UTF-8"?>
    <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -64,11 +65,11 @@ function generateSiteMap(
        <loc>${URL}/terms</loc>
      </url>
      ${posts
-       .map(({ slug, updatedAt, publishedAt }) => {
+       .map(({ updatedAt, publishedAt, ...post }) => {
          const lastmod = updatedAt ?? publishedAt;
          return `
        <url>
-           <loc>${URL}/learn/${slug}</loc>${lastmod ? `\n           <lastmod>${lastmod.toISOString()}</lastmod>` : ""}
+           <loc>${URL}${postPath(post)}</loc>${lastmod ? `\n           <lastmod>${lastmod.toISOString()}</lastmod>` : ""}
        </url>
      `;
        })
@@ -85,7 +86,7 @@ export async function getServerSideProps({ res }: GetServerSidePropsContext) {
   try {
     const posts = await db.query.blogPosts.findMany({
       where: and(eq(blogPosts.status, "published"), eq(blogPosts.visibility, "public")),
-      columns: { slug: true, updatedAt: true, publishedAt: true },
+      columns: { slug: true, contentType: true, updatedAt: true, publishedAt: true },
       orderBy: [desc(blogPosts.publishedAt)],
     });
 

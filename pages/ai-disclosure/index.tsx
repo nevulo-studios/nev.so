@@ -64,6 +64,9 @@ export default function AIDisclosure() {
             passionate about teaching difficult concepts to real people, and creating content which
             represents my unique (sometimes strange) style.
           </InfoBoxText>
+          <InfoBoxText>
+            Essays can be listened to. The voice is AI, the words it reads out are mine.
+          </InfoBoxText>
         </InfoBox>
 
         <Section baseDelay={entering ? DISCLOSURES_DELAY_MS : 0}>

@@ -1,4 +1,4 @@
-import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, count, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import { cache } from "react";
 import { VIDEO_PRIORITY } from "@/constants/features";
 import { canAccessTier } from "../auth-utils";
@@ -45,6 +45,10 @@ export async function getPostsForBento() {
       publishedAt: true,
       visibility: true,
     },
+    with: {
+      author: { columns: { displayName: true } },
+      essay: { columns: { subtitle: true, coverColor: true, coverStyle: true } },
+    },
   });
   return applyVideoPriority(posts);
 }
@@ -89,10 +93,14 @@ export async function getViewablePostBySlug(
   return post;
 }
 
-/** All published post slugs (for generateStaticParams). */
-export async function getPublishedSlugs() {
+/** Slugs to build ahead of time. Essays have their own route, so they're asked for by name. */
+export async function getPublishedSlugs(kind: "posts" | "essays" = "posts") {
   const posts = await db.query.blogPosts.findMany({
-    where: and(eq(blogPosts.status, "published"), eq(blogPosts.visibility, "public")),
+    where: and(
+      eq(blogPosts.status, "published"),
+      eq(blogPosts.visibility, "public"),
+      kind === "essays" ? eq(blogPosts.contentType, "essay") : ne(blogPosts.contentType, "essay"),
+    ),
     columns: { slug: true },
   });
   return posts.map((p) => p.slug);

@@ -24,6 +24,10 @@ export type BlogPostMetadata = {
   publishedAt: number;
   authorName: string;
   visibility: string;
+  // Essays only: how the book is bound
+  subtitle?: string;
+  coverColor?: string;
+  coverStyle?: string;
 };
 
 export interface BlogSearchDocument {

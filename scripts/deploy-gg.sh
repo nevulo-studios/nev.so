@@ -161,6 +161,17 @@ if [[ -z "$(envget CONSULTANCY_WEBHOOK_URL)" ]]; then
   fi
 fi
 
+# Without these /account can't link that provider, so Nevi can't find the member's plan
+for provider in DISCORD FLUXER; do
+  if [[ -z "$(envget "${provider}_OAUTH_CLIENT_ID")" || -z "$(envget "${provider}_OAUTH_CLIENT_SECRET")" ]]; then
+    warn "${provider}_OAUTH_CLIENT_ID / _SECRET not set: members can't connect that account (see DEPLOY.md)"
+  fi
+done
+
+# Published essays wait for a recording that can't be made without these
+[[ -n "$(envget ELEVENLABS_API_KEY)" ]] || warn "ELEVENLABS_API_KEY not set: essays won't get narration"
+[[ -n "$(envget INTERNAL_API_KEY)" ]] || warn "INTERNAL_API_KEY not set: nevadmin can't start narration, so it waits for the cron"
+
 for required in DATABASE_URL NEXT_PUBLIC_URL NEXT_PUBLIC_WORKOS_REDIRECT_URI NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY \
   WORKOS_API_KEY WORKOS_CLIENT_ID WORKOS_COOKIE_PASSWORD STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET CRON_SECRET; do
   [[ -n "$(envget "$required")" ]] || die "$required is empty in the env file"
@@ -302,9 +313,10 @@ S="$(grep -E '^CRON_SECRET=' ~/webstack/portfolio.env | tail -1 | cut -d= -f2- |
   echo "7 6 * * * curl -fsS -H 'Authorization: Bearer $S' https://nev.so/api/cron/sync-views >/dev/null 2>&1 # portfolio-cron"
   echo "17 7 * * * curl -fsS -H 'Authorization: Bearer $S' https://nev.so/api/cron/flush-watchtime >/dev/null 2>&1 # portfolio-cron"
   echo "23 * * * * curl -fsS -H 'Authorization: Bearer $S' https://nev.so/api/cron/expire-entitlements >/dev/null 2>&1 # portfolio-cron"
+  echo "*/10 * * * * curl -fsS -H 'Authorization: Bearer $S' https://nev.so/api/essays/narrate >/dev/null 2>&1 # portfolio-cron"
 } | crontab -
 REMOTE
-ok "daily sync-views + flush-watchtime installed"
+ok "sync-views, flush-watchtime, expire-entitlements and essay narration installed"
 
 say "deployed $SHA to https://nev.so"
 cat <<TXT

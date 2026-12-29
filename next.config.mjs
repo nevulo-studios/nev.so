@@ -7,6 +7,13 @@ const __dirname = dirname(__filename);
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: "standalone",
+  // The essay PDF reads its typefaces from disk, which tracing can't see
+  outputFileTracingIncludes: {
+    "/essays/\\[slug\\]/pdf": [
+      "./node_modules/@fontsource/literata/files/literata-latin*-{400,600}-*.woff",
+      "./node_modules/@fontsource/fraunces/files/fraunces-latin*-{400,600}-*.woff",
+    ],
+  },
   // Skip TypeScript errors during build (temporary for deployment)
   typescript: {
     ignoreBuildErrors: true,

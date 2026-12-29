@@ -1,4 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from "next";
+import type { EssayBinding } from "@/components/essays/BookStand";
 import {
   type BlogPostContent,
   type BlogPostMetadata,
@@ -16,6 +17,8 @@ interface SearchResult {
   readTimeMins: number;
   publishedAt: number;
   authorName: string;
+  /** How an essay is bound; only essays have one */
+  essay?: EssayBinding;
   score: number;
 }
 
@@ -94,6 +97,13 @@ export default async function handler(
       readTimeMins: r.metadata?.readTimeMins || 0,
       publishedAt: r.metadata?.publishedAt || 0,
       authorName: r.metadata?.authorName || "",
+      ...(r.metadata?.contentType === "essay" && {
+        essay: {
+          subtitle: r.metadata.subtitle || null,
+          coverColor: r.metadata.coverColor,
+          coverStyle: r.metadata.coverStyle,
+        },
+      }),
       score: r.score || 0,
     }));
 

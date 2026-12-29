@@ -1,12 +1,14 @@
-import { useMutation, useQuery as useRQ } from "@tanstack/react-query";
+import { useMutation, useQueryClient, useQuery as useRQ } from "@tanstack/react-query";
 import { Box, Sparkles } from "lucide-react";
 import Head from "next/head";
 import Link from "next/link";
+import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
 import styled from "styled-components";
 import { getMyInventory, getMyLootboxes } from "@/src/db/client/inventory";
 import { getMeForProfile, updateShowOnCredits } from "@/src/db/client/profile";
 import { signInUrl, useAuth, useUser } from "@/src/lib/auth";
+import type { ConnectionProvider, ConnectionResult } from "@/src/lib/connections/providers";
 import { SupporterBadges } from "../../components/badges/supporter-badges";
 import { SimpleNavbar } from "../../components/navbar/simple";
 import { InventoryItemCard } from "../../components/vault/InventoryItemCard";
@@ -27,7 +29,22 @@ interface MeConnections {
     roblox: { id: string; username: string | null } | null;
     fluxer: { id: string } | null;
   };
+  connectable?: Record<ConnectionProvider, boolean>;
 }
+
+const PROVIDER_NAMES: Record<ConnectionProvider, string> = { discord: "Discord", fluxer: "Fluxer" };
+
+/** What to say when a connect attempt comes back without a link. */
+const CONNECT_ERRORS: Record<Exclude<ConnectionResult, "connected">, (name: string) => string> = {
+  taken: (name) =>
+    `That ${name} account is connected to another nev.so account. Disconnect it there first.`,
+  old_account: (name) =>
+    `That ${name} account belongs to your old nev.so account, which has a better plan than this one. Email blake@nev.so to move it.`,
+  cancelled: (name) => `${name} was not connected because you cancelled.`,
+  expired: (name) => `Connecting ${name} took too long. Try again.`,
+  failed: (name) => `${name} did not confirm your account. Try again in a minute.`,
+  unavailable: (name) => `${name} can't be connected right now.`,
+};
 
 const PLAN_NAMES: Record<string, string> = {
   super_legend: "Super Legend",
@@ -36,6 +53,7 @@ const PLAN_NAMES: Record<string, string> = {
 
 export default function AccountPage() {
   const { isLoaded, isSignedIn, user } = useUser();
+  const router = useRouter();
   const { signOut } = useAuth();
   const {
     status: supporterStatus,
@@ -59,6 +77,39 @@ export default function AccountPage() {
     enabled: !!isSignedIn,
     staleTime: 60_000,
   });
+
+  // /api/{provider}/callback sends members back here with how it went
+  const queryClient = useQueryClient();
+  const [disconnecting, setDisconnecting] = useState<ConnectionProvider | null>(null);
+  const [disconnectError, setDisconnectError] = useState<ConnectionProvider | null>(null);
+  const connectErrorFor = (provider: ConnectionProvider): string | null => {
+    if (disconnectError === provider) {
+      return `Could not disconnect ${PROVIDER_NAMES[provider]}. Try again.`;
+    }
+    const { connection, result } = router.query;
+    if (connection !== provider || typeof result !== "string") return null;
+    return Object.hasOwn(CONNECT_ERRORS, result)
+      ? CONNECT_ERRORS[result as keyof typeof CONNECT_ERRORS](PROVIDER_NAMES[provider])
+      : null;
+  };
+  const handleDisconnect = async (provider: ConnectionProvider) => {
+    setDisconnecting(provider);
+    setDisconnectError(null);
+    try {
+      const res = await fetch(`/api/${provider}/disconnect`, { method: "POST" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      await Promise.all(
+        [["me"], ["myProfile"], ["supporterStatus"]].map((queryKey) =>
+          queryClient.invalidateQueries({ queryKey }),
+        ),
+      );
+    } catch (error) {
+      console.error(`Failed to disconnect ${provider}:`, error);
+      setDisconnectError(provider);
+    } finally {
+      setDisconnecting(null);
+    }
+  };
 
   // User data for credits settings
   const { data: meData } = useRQ({
@@ -109,6 +160,8 @@ export default function AccountPage() {
   const twitchAccount = me?.connections?.twitch ?? null;
   const fluxerAccount = me?.connections?.fluxer ?? null;
   const robloxAccount = me?.connections?.roblox ?? null;
+  const discordError = connectErrorFor("discord");
+  const fluxerError = connectErrorFor("fluxer");
 
   const handleSyncDiscordRole = async () => {
     setSyncStatus("syncing");
@@ -290,7 +343,7 @@ export default function AccountPage() {
         <Section>
           <SectionTitle>Connected Accounts</SectionTitle>
           <SectionDescription>
-            Accounts linked to your profile. Linking new accounts from here is coming soon.
+            Connect Discord or Fluxer, then run /link connect with Nevi to use your perks there.
           </SectionDescription>
           <ConnectionsGrid>
             <ConnectionCard $connected={!!discordAccount}>
@@ -309,23 +362,35 @@ export default function AccountPage() {
                 ) : (
                   <ConnectionStatus>Not connected</ConnectionStatus>
                 )}
+                {discordError && <SyncError role="alert">{discordError}</SyncError>}
               </ConnectionInfo>
               {discordAccount ? (
-                <SyncButton
-                  onClick={handleSyncDiscordRole}
-                  disabled={syncStatus === "syncing"}
-                  $status={syncStatus}
-                >
-                  {syncStatus === "syncing"
-                    ? "Syncing..."
-                    : syncStatus === "success"
-                      ? "Synced!"
-                      : syncStatus === "error"
-                        ? "Failed"
-                        : "Sync Role"}
-                </SyncButton>
+                <ConnectionActions>
+                  <SyncButton
+                    onClick={handleSyncDiscordRole}
+                    disabled={syncStatus === "syncing"}
+                    $status={syncStatus}
+                  >
+                    {syncStatus === "syncing"
+                      ? "Syncing..."
+                      : syncStatus === "success"
+                        ? "Synced!"
+                        : syncStatus === "error"
+                          ? "Failed"
+                          : "Sync Role"}
+                  </SyncButton>
+                  <DisconnectButton
+                    type="button"
+                    onClick={() => handleDisconnect("discord")}
+                    disabled={disconnecting !== null}
+                  >
+                    {disconnecting === "discord" ? "Disconnecting..." : "Disconnect"}
+                  </DisconnectButton>
+                </ConnectionActions>
+              ) : me?.connectable?.discord ? (
+                <ConnectLink href="/api/discord/connect">Connect</ConnectLink>
               ) : (
-                <NotAvailable>Not available yet</NotAvailable>
+                me && <NotAvailable>Not available yet</NotAvailable>
               )}
             </ConnectionCard>
 
@@ -357,8 +422,21 @@ export default function AccountPage() {
                 ) : (
                   <ConnectionStatus>Not connected</ConnectionStatus>
                 )}
+                {fluxerError && <SyncError role="alert">{fluxerError}</SyncError>}
               </ConnectionInfo>
-              {!fluxerAccount && <NotAvailable>Not available yet</NotAvailable>}
+              {fluxerAccount ? (
+                <DisconnectButton
+                  type="button"
+                  onClick={() => handleDisconnect("fluxer")}
+                  disabled={disconnecting !== null}
+                >
+                  {disconnecting === "fluxer" ? "Disconnecting..." : "Disconnect"}
+                </DisconnectButton>
+              ) : me?.connectable?.fluxer ? (
+                <ConnectLink href="/api/fluxer/connect">Connect</ConnectLink>
+              ) : (
+                me && <NotAvailable>Not available yet</NotAvailable>
+              )}
             </ConnectionCard>
 
             <ConnectionCard $connected={!!robloxAccount}>
@@ -698,6 +776,52 @@ const SyncButton = styled.button<{ $status?: string }>`
   &:disabled {
     opacity: 0.7;
     cursor: not-allowed;
+  }
+`;
+
+const ConnectionActions = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+`;
+
+// A plain link, not next/link: it leaves the site, and must never be prefetched
+const ConnectLink = styled.a`
+  background: color-mix(in srgb, var(--lilac) 20%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--lilac) 40%, transparent);
+  color: ${(props) => props.theme.contrast};
+  padding: 8px 16px;
+  border-radius: var(--r-xs);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all 0.2s var(--ease-silk);
+
+  &:hover {
+    background: color-mix(in srgb, var(--lilac) 30%, transparent);
+    border-color: color-mix(in srgb, var(--lilac) 60%, transparent);
+  }
+`;
+
+const DisconnectButton = styled.button`
+  background: none;
+  border: none;
+  color: ${(props) => props.theme.contrast};
+  opacity: 0.6;
+  padding: 4px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    opacity: 1;
+    text-decoration: underline;
+  }
+
+  &:disabled {
+    cursor: wait;
   }
 `;
 

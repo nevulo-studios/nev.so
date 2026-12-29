@@ -5,9 +5,11 @@ import Head from "next/head";
 import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
 import styled from "styled-components";
+import { nevadminEssayUrl } from "@/constants/nevadmin";
 import { getPostBySlugForEdit as getPostBySlugForEditAction } from "@/src/db/client/queries";
 import { BlogView } from "../../../components/layout/blog";
 import { SimpleNavbar } from "../../../components/navbar/simple";
+import { Button } from "../../../components/ui/Button";
 
 // Dynamically import PostEditor to avoid SSR issues
 const PostEditor = dynamic(() => import("../../admin/blog/index").then((mod) => mod.PostEditor), {
@@ -68,6 +70,25 @@ export default function EditContentPage() {
               <ArrowLeft size={16} />
               Go Back
             </BackButton>
+          </Container>
+        </BlogView>
+      </>
+    );
+  }
+
+  // This editor only knows a single body, so saving an essay here would lose its pages
+  if (post.contentType === "essay") {
+    return (
+      <>
+        <Head>
+          <title>{`Edit: ${post.title} | Content Editor`}</title>
+        </Head>
+        <BlogView>
+          <SimpleNavbar title="Edit Content" backRoute={`/essays/${post.slug}`} />
+          <Container>
+            <Title>{post.title}</Title>
+            <Text>Essays are written page by page in nevadmin.</Text>
+            <Button href={nevadminEssayUrl(post.id)}>open in nevadmin</Button>
           </Container>
         </BlogView>
       </>
