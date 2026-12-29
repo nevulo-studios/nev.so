@@ -455,15 +455,17 @@ const Flow = styled.div`
     transition: background-color var(--dur-hover) var(--ease-silk);
   }
 
+  /* Paint only. box-decoration-break here would re-wrap the paragraph as it lights */
   [data-s][data-now] {
     background-color: var(--highlight);
-    box-decoration-break: clone;
   }
 
   /* full lines on pages wide enough to carry them, ragged on a phone */
   @container stage (min-width: 700px) {
     p {
       text-align: justify;
+      /* "pretty" keeps last words together by opening wide gaps in justified lines */
+      text-wrap: wrap;
     }
   }
 `;
