@@ -161,6 +161,13 @@ if [[ -z "$(envget CONSULTANCY_WEBHOOK_URL)" ]]; then
   fi
 fi
 
+# Without these /account can't link that provider, so Nevi can't find the member's plan
+for provider in DISCORD FLUXER; do
+  if [[ -z "$(envget "${provider}_OAUTH_CLIENT_ID")" || -z "$(envget "${provider}_OAUTH_CLIENT_SECRET")" ]]; then
+    warn "${provider}_OAUTH_CLIENT_ID / _SECRET not set: members can't connect that account (see DEPLOY.md)"
+  fi
+done
+
 for required in DATABASE_URL NEXT_PUBLIC_URL NEXT_PUBLIC_WORKOS_REDIRECT_URI NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY \
   WORKOS_API_KEY WORKOS_CLIENT_ID WORKOS_COOKIE_PASSWORD STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET CRON_SECRET; do
   [[ -n "$(envget "$required")" ]] || die "$required is empty in the env file"

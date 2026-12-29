@@ -176,6 +176,15 @@ export async function setDiscordToClerkMapping(
   await redis.set(key, clerkUserId, { ex: SUPPORTER_TTL_SECONDS });
 }
 
+/**
+ * Drop the reverse index for a Discord account that is no longer linked
+ */
+export async function deleteDiscordToClerkMapping(discordUserId: string): Promise<void> {
+  if (!redis) return;
+
+  await redis.del(`${DISCORD_TO_CLERK_PREFIX}${discordUserId}`);
+}
+
 // ============================================
 // FOUNDER TRACKING (First 10 subscribers)
 // ============================================
