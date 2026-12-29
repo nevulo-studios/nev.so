@@ -15,8 +15,8 @@ import type { Narration, NarrationSegment } from "./types";
  */
 
 const MODEL = "eleven_multilingual_v2";
-/** Used until ELEVENLABS_VOICE_ID names another */
-const DEFAULT_VOICE = "eR40ATw9ArzDf9h3v7t7";
+/** "Beth - Western Female Narrator", used until ELEVENLABS_VOICE_ID names another */
+const DEFAULT_VOICE = "y3UNfL9XC5Bb5htg8B0q";
 /** Constant 128 kbps, so a file's size gives its length: 16 bytes a millisecond */
 const FORMAT = "mp3_44100_128";
 const BYTES_PER_MS = 16;
