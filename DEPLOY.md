@@ -58,6 +58,29 @@ nev.so and netvulo call each other, each with one credential:
 `NETVULO_API_KEY` (netvulo's admin key) and `NETVULO_BROADCAST_URL` are no longer
 read. Remove them from `portfolio.env` once this is deployed.
 
+### Connecting Discord and Fluxer accounts
+
+`/account` lets members link Discord and Fluxer, which is how Nevi's
+`/link connect` finds their plan. Each needs an OAuth application; without its
+two values in `portfolio.env` that provider shows "Not available yet".
+
+| | Redirect to register | Env |
+| --- | --- | --- |
+| Discord | `https://nev.so/api/discord/callback` | `DISCORD_OAUTH_CLIENT_ID`, `DISCORD_OAUTH_CLIENT_SECRET` |
+| Fluxer | `https://nev.so/api/fluxer/callback` | `FLUXER_OAUTH_CLIENT_ID`, `FLUXER_OAUTH_CLIENT_SECRET` |
+
+One Discord or Fluxer account belongs to one member, enforced by
+`2026-12-22-unique-connected-accounts.sql`. That migration stops the deploy
+(before anything ships) if two rows already share an id. To check first:
+
+```bash
+ssh gg "docker exec nevi-postgres psql -U <db user> -d portfolio -c 'select discord_id, fluxer_id, array_agg(id) from users group by grouping sets ((discord_id), (fluxer_id)) having count(*) > 1 and coalesce(discord_id, fluxer_id) is not null'"
+```
+
+Ids members had connected back in Clerk can be filled in with
+`scripts/backfill-connections.ts`. It is a dry run unless given `--apply`, needs
+`CLERK_SECRET_KEY` and `DATABASE_URL`, and only reads from Clerk.
+
 ### Rolling back
 
 Automatic if the post-deploy checks fail. By hand:

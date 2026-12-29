@@ -63,6 +63,9 @@ export default function Privacy() {
                 status
               </ListItem>
               <ListItem>
+                <strong>Fluxer:</strong> User ID
+              </ListItem>
+              <ListItem>
                 <strong>Twitch:</strong> User ID, username, and subscription tier (if applicable)
               </ListItem>
               <ListItem>

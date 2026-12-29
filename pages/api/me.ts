@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { getCurrentUserApi } from "@/src/db/api-auth";
+import { isConnectionConfigured } from "@/src/lib/connections/providers";
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "GET") {
@@ -29,6 +30,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       twitch: user.twitchUsername ? { username: user.twitchUsername } : null,
       roblox: user.robloxUserId ? { id: user.robloxUserId, username: user.robloxUsername } : null,
       fluxer: user.fluxerId ? { id: user.fluxerId } : null,
+    },
+    // Which of them can be linked right now (their OAuth client is configured)
+    connectable: {
+      discord: isConnectionConfigured("discord"),
+      fluxer: isConnectionConfigured("fluxer"),
     },
   });
 }

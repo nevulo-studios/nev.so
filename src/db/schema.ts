@@ -36,8 +36,10 @@ export const users = pgTable(
     workosId: varchar("workos_id", { length: 255 }).unique(),
     email: varchar("email", { length: 254 }),
     stripeCustomerId: varchar("stripe_customer_id", { length: 255 }).unique(),
-    discordId: varchar("discord_id", { length: 255 }),
-    fluxerId: varchar("fluxer_id", { length: 255 }),
+    // Linked chat accounts. Only written by src/lib/connections, from an id the
+    // provider confirmed; each belongs to one member at a time.
+    discordId: varchar("discord_id", { length: 255 }).unique(),
+    fluxerId: varchar("fluxer_id", { length: 255 }).unique(),
     username: varchar("username", { length: 255 }).unique(),
     displayName: varchar("display_name", { length: 255 }).notNull(),
     avatarUrl: text("avatar_url"),
@@ -106,8 +108,6 @@ export const users = pgTable(
   },
   (table) => [
     uniqueIndex("users_clerk_id_idx").on(table.clerkId),
-    index("users_discord_id_idx").on(table.discordId),
-    index("users_fluxer_id_idx").on(table.fluxerId),
     index("users_username_idx").on(table.username),
     index("users_status_idx").on(table.status),
     index("users_roblox_user_id_idx").on(table.robloxUserId),
